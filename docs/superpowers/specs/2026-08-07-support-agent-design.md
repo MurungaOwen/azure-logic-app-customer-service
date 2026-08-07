@@ -173,7 +173,7 @@ az-apps/
 - **Azure OpenAI** (gpt-4o-mini) — reuse existing provisioning.
 - **Storage Account** — Table Storage for conversations.
 - **Function App** (Consumption plan, Python 3.x) with app settings: `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT_NAME`, `ZENDESK_SUBDOMAIN`, `ZENDESK_API_TOKEN`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`, `ACS_CONNECTION_STRING`, `ACS_SMS_NUMBER`, `CONVERSATIONS_TABLE_NAME`.
-- Default region **South Africa North** (param `location`). **Caveat:** if gpt-4o-mini is unavailable in SA North, OpenAI goes in a supported region (e.g. East US) while storage/functions stay in SA North — deployment notes call this out.
+- **Allowed regions** (Azure for Students free tier): `centralindia`, `spaincentral`, `austriaeast`, `switzerlandnorth`, `southafricanorth`. `location` param defaults to **South Africa North**. **Caveat:** gpt-4o-mini may not be available in every listed region — deploy OpenAI in the first allowed region that offers it (checked pre-deploy via `az cognitiveservices account list-usage` or the availability list); storage/functions can stay in a different allowed region if needed. Deployment notes call this out.
 
 Cost model (student tier): Functions Consumption (~1M free exec/month), Storage (~free tier), gpt-4o-mini pay-as-you-go — no paid App Service plan.
 
