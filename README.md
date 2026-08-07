@@ -1,74 +1,97 @@
-# Azure Logic App - AI Customer Service & Zendesk Triage System (Student & Free Tier Optimized)
+# Support Agent — Customer-Facing AI Support (Azure Functions)
 
-An automated serverless customer complaint triage pipeline built with **Azure Logic Apps (Consumption)**, **Azure OpenAI (GPT-4o-Mini)**, and **Zendesk API**.
+A multi-turn, customer-facing AI support agent built with **Azure Functions (Python)**, **Azure OpenAI (gpt-4o-mini)**, and **Zendesk**. Holds real conversations across WhatsApp, SMS, and web chat — answers questions, triages issues, creates/updates Zendesk tickets, auto-resolves safe cases, and hands off to humans with the full transcript.
 
-> 🎓 **Azure for Students & Free Tier Optimized**:
-> * **Logic App (Consumption)**: **$0/month base cost** (Includes 4,000 free action executions every month).
-> * **Azure OpenAI (`gpt-4o-mini`)**: Costs less than $0.0001 per complaint triage execution (draws directly from your $100 student credit without expiring it).
-> * **No App Service Plan**: Removed paid server farms (`WS1`), ensuring zero recurring monthly fees when idle.
+> 🎓 **Azure for Students / Free Tier optimized:**
+> * **Functions (Consumption plan)**: ~1M free executions/month, no App Service plan.
+> * **Azure OpenAI (`gpt-4o-mini`)**: cents per conversation; draws from your $100 student credit.
+> * **Table Storage**: near-free at this scale.
 
----
-
-## 🌟 Security & Intelligence Architecture
+## Architecture
 
 ```
-[ Customer Webhook / App (WhatsApp / SMS / Web / Email) ] 
-          │
-          ▼
-[ Azure Logic App (Consumption Trigger - $0/mo Base) ]
-          │
-          ▼
-[ Azure OpenAI GPT-4o-Mini Security Engine ]
-  ├─► Security Guardrails: Prompt Injection Defense via XML Tags
-  ├─► Financial/Legal Policy Checks (No Cash Refund Promises)
-  ├─► Severity (P1-P4), Skill Tagging, & Confidence Scoring
-  └─► HITL Flag Evaluation (hitl_required: true/false)
-          │
-          ├──► If HITL Required (P1/P2, Legal/Financial, Anger, or Confidence < 0.85):
-          │       └─► Create Zendesk Ticket with Private Internal Note Draft + 'hitl_review_pending' Tag
-          │
-          └──► If Low Severity & Safe (P4 Calm Inquiry):
-                  └─► Create Zendesk Ticket with Auto-Reply Public Comment
+                         ┌─────────────────────────────────────────────┐
+                         │        Azure Function App (Python)          │
+                         │              az-cust-agent                  │
+  WhatsApp (Twilio) ────►│  /api/webhook_whatsapp ─┐                   │
+  SMS (ACS) ────────────►│  webhook_sms (EventGrid)─┼─►  agent core ──┐ │
+  Web chat ─────────────►│  /api/chat            ──┘        │         │ │
+                         │                              ▼    │         │ │
+                         │   ┌────────────┐   ┌─────────────┐ │         │ │
+                         │   │  policy.py │   │ OpenAI      │ │         │ │
+                         │   │ guardrails │   │ + tools     │ │         │ │
+                         │   └─────┬──────┘   └──────┬──────┘ │         │ │
+                         │         └────────────┬────┘        │         │ │
+                         │                      ▼             ▼         │ │
+                         │              create_ticket / update_ticket / │ │
+                         │              add_comment / handoff_to_human  │ │
+                         └──────────────────────────────────────┬────────┘ │
+                                                                ▼         ▼
+                        ┌──────────────┐   ┌──────────┐   ┌──────────────┐
+                        │ Azure Table  │   │  Zendesk │   │  outbound    │
+                        │ Storage      │   │  tickets │   │  Twilio /    │
+                        │ conversations│   │ + groups │   │  ACS SMS     │
+                        └──────────────┘   └──────────┘   └──────────────┘
 ```
 
----
+## Repository layout
 
-## 📁 Repository Structure
+* `function_app/` — the Azure Functions app.
+  * `agent/` — `agent.py` (multi-turn orchestrator), `models.py`, `store.py` (Table Storage), `policy.py` (auto-resolve vs handoff gate), `tools/zendesk.py` (ticket tools + group mapping).
+  * `channels/` — `whatsapp.py` (Twilio), `sms.py` (ACS), `web.py` (web chat), `common.py` (inbound processing).
+  * `webhook_whatsapp/`, `webhook_sms/`, `chat/` — function triggers.
+* `infra/main.bicep` — deploys OpenAI + Storage + Function App (+ optional SMS Event Grid subscription).
+* `tests/` — pytest suite.
+* `simulate_agent.py` — local interactive simulator.
+* `zendesk_groups.json` — group name → `group_id` routing config.
 
-* [`main.bicep`](file:///C:/Users/hp/Desktop/projects/az-apps/main.bicep): Bicep template provisioning Azure OpenAI Service (`gpt-4o-mini`) and Logic App (Consumption $0 base cost).
-* [`workflows/complaint-triage/workflow.json`](file:///C:/Users/hp/Desktop/projects/az-apps/workflows/complaint-triage/workflow.json): Azure Logic App workflow definition featuring XML prompt guardrails, HITL conditional branching, Zendesk team mapping, and WhatsApp/SMS/Email response switches.
-* [`zendesk_groups.json`](file:///C:/Users/hp/Desktop/projects/az-apps/zendesk_groups.json): Zendesk Team Group ID & Skill Tag configuration.
-* [`sample_payload.json`](file:///C:/Users/hp/Desktop/projects/az-apps/sample_payload.json): Test JSON payload for WhatsApp complaint triage.
-* [`test-webhook.ps1`](file:///C:/Users/hp/Desktop/projects/az-apps/test-webhook.ps1): PowerShell script for testing WhatsApp, SMS, and Email webhook scenarios.
-
----
-
-## 🚀 Deployment Instructions (Azure for Students)
-
-### 1. Deploy Infrastructure using Azure CLI
+## Local development
 
 ```bash
-# Set variables
-RESOURCE_GROUP="rg-customer-service-student"
-LOCATION="eastus"
+python -m venv .venv
+.venv/Scripts/python -m pip install -r function_app/requirements.txt
+.venv/Scripts/python -m pytest tests -v
+.venv/Scripts/python simulate_agent.py      # interactive, canned replies without creds
+```
 
-# Create Resource Group
-az group create --name $RESOURCE_GROUP --location $LOCATION
+Set `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT_NAME` in the environment to exercise the real model in the simulator.
 
-# Deploy Bicep template (Free Tier / Consumption)
+## Deploy
+
+Allowed regions: `centralindia`, `spaincentral`, `austriaeast`, `switzerlandnorth`, `southafricanorth` (default `southafricanorth`). Confirm gpt-4o-mini availability in your chosen region first.
+
+```bash
+az login
+az group create --name rg-support-agent --location southafricanorth
+
 az deployment group create \
-  --resource-group $RESOURCE_GROUP \
-  --template-file main.bicep \
+  --resource-group rg-support-agent \
+  --template-file infra/main.bicep \
+  --parameters @infra/parameters.json \
   --parameters \
     zendeskSubdomain="demo" \
-    zendeskApiToken=""
+    zendeskApiToken="<base64 email/token>" \
+    twilioAccountSid="<sid>" \
+    twilioAuthToken="<token>" \
+    twilioWhatsappNumber="whatsapp:+14155238886" \
+    acsConnectionString="<acs conn str>" \
+    acsSmsNumber="+15551234567"
 ```
 
----
+Then deploy the code with Azure Functions Core Tools:
 
-## 🧪 Cost-Free Testing with PowerShell
-
-```powershell
-# Run the test script against your deployed Consumption Logic App URL
-.\test-webhook.ps1 -WebhookUrl "<YOUR_LOGIC_APP_HTTP_TRIGGER_URL>" -TestCase "WhatsApp_P1"
+```bash
+func azure functionapp publish <FUNCTION_APP_NAME>
 ```
+
+### Webhook configuration
+
+* **WhatsApp (Twilio):** point your Twilio WhatsApp sender's incoming webhook at `https://<app>.azurewebsites.net/api/webhook_whatsapp`. The function verifies the `X-Twilio-Signature`, so no function key is needed in the URL.
+* **SMS (ACS):** pass the ACS resource id (`acsResourceId` parameter) to the Bicep to create the Event Grid subscription → `webhook_sms`. Or subscribe manually to the `Microsoft.Communication.SMSReceived` event with the function endpoint.
+* **Web chat:** `POST https://<app>.azurewebsites.net/api/chat` with `{"conversation_id": "...", "message": "..."}` (include the function key, e.g. `?code=...`).
+
+## Behavior
+
+* **Auto-resolve:** safe, low-severity, high-confidence requests are answered directly on the originating channel.
+* **Handoff:** P1/P2, low confidence, refund/legal/financial, explicit human requests → Zendesk ticket assigned to the classified **group** (Zendesk routes to an available agent), full transcript as a private note, and the thread stops auto-replying (follow-ups are appended as public comments on the ticket).
+* **Guardrails:** untrusted input isolated in `<user_input_untrusted>`, no refund promises, SMS/WhatsApp replies kept under 300 characters.
