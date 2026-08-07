@@ -47,7 +47,7 @@ def test_process_inbound_handed_off():
     out = process_inbound(store, FakeAgent(), Z(), InboundMessage(channel="whatsapp", identifier="+1", text="still broken", provider_message_id="m2"))
     assert out.action == "handed_off"
     assert out.reply == HANDED_OFF_REPLY
-    assert comments == [("42", "still broken", True)]
+    assert comments == [(42, "still broken", True)]
 
 
 def test_parse_twilio_form():
