@@ -4,3 +4,4 @@ __pycache__/
 local.settings.json
 .funcignore/
 .pytest_cache/
+infra/main.json

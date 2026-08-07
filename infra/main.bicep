@@ -5,13 +5,24 @@ param openAiDeploymentName string = 'gpt-4o-mini'
 param functionAppName string = '${appNamePrefix}-func-${uniqueString(resourceGroup().id)}'
 param storageAccountName string = '${toLower(appNamePrefix)}st${uniqueString(resourceGroup().id)}'
 param zendeskSubdomain string = 'demo'
-@secure() param zendeskApiToken string = ''
-@secure() param twilioAccountSid string = ''
-@secure() param twilioAuthToken string = ''
+
+@secure()
+param zendeskApiToken string = ''
+
+@secure()
+param twilioAccountSid string = ''
+
+@secure()
+param twilioAuthToken string = ''
+
 param twilioWhatsappNumber string = ''
-@secure() param acsConnectionString string = ''
+
+@secure()
+param acsConnectionString string = ''
+
 param acsSmsNumber string = ''
 param conversationsTableName string = 'conversations'
+
 @description('Resource ID of the Azure Communication Services resource, e.g. /subscriptions/.../communicationServices/name. Leave empty to skip the SMS Event Grid subscription.')
 param acsResourceId string = ''
 
@@ -69,7 +80,6 @@ resource functionApp 'Microsoft.Web/sites@2023-01-01' = {
       ]
     }
   }
-  dependsOn: [ storage, openAiService, hostingPlan ]
 }
 
 resource smsSystemTopic 'Microsoft.EventGrid/systemTopics@2022-06-15' = if (!empty(acsResourceId)) {
@@ -93,7 +103,6 @@ resource smsEventSubscription 'Microsoft.EventGrid/systemTopics/eventSubscriptio
       endpointType: 'AzureFunction'
       properties: {
         resourceId: functionApp.id
-        functionName: 'webhook_sms'
         maxEventsPerBatch: 1
         preferredBatchSizeInKilobytes: 64
       }
