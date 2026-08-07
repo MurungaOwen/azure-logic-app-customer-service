@@ -1,0 +1,8 @@
+openai>=1.30
+azure-data-tables>=12.4
+twilio>=9.0
+azure-communication-sms>=1.0
+requests>=2.31
+python-dotenv>=1.0
+azure-functions>=1.19
+pytest>=8.0

@@ -1,0 +1,18 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AZURE_OPENAI_ENDPOINT": "",
+    "AZURE_OPENAI_API_KEY": "",
+    "AZURE_OPENAI_DEPLOYMENT_NAME": "gpt-4o-mini",
+    "TABLE_STORAGE_CONNECTION_STRING": "",
+    "CONVERSATIONS_TABLE_NAME": "conversations",
+    "ZENDESK_SUBDOMAIN": "",
+    "ZENDESK_API_TOKEN": "",
+    "TWILIO_ACCOUNT_SID": "",
+    "TWILIO_AUTH_TOKEN": "",
+    "TWILIO_WHATSAPP_NUMBER": "",
+    "ACS_CONNECTION_STRING": "",
+    "ACS_SMS_NUMBER": ""
+  }
+}

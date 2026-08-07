@@ -1,0 +1,33 @@
+{
+  "routing_config_version": "1.0",
+  "groups": [
+    {
+      "name": "Tier 3 DevOps & Infrastructure",
+      "group_id": 360001111111,
+      "skill_tags": ["skill_api_database", "skill_outage", "skill_cloud"],
+      "categories": ["API_Outage", "Infrastructure", "Database_Failure"],
+      "sla_response_time_minutes": 15
+    },
+    {
+      "name": "Billing Escalations",
+      "group_id": 360002222222,
+      "skill_tags": ["skill_billing", "skill_stripe"],
+      "categories": ["Billing", "Subscription", "Payment_Gateway"],
+      "sla_response_time_minutes": 60
+    },
+    {
+      "name": "Identity & Security Team",
+      "group_id": 360003333333,
+      "skill_tags": ["skill_auth", "skill_security"],
+      "categories": ["Account_Access", "Security_Breach", "SSO"],
+      "sla_response_time_minutes": 30
+    },
+    {
+      "name": "Tier 1 Support Desk",
+      "group_id": 360004444444,
+      "skill_tags": ["skill_general", "skill_ui"],
+      "categories": ["General_Bug", "UI_Glitch", "Feature_Request"],
+      "sla_response_time_minutes": 240
+    }
+  ]
+}
