@@ -63,3 +63,17 @@ def test_sms_event_grid_processes(monkeypatch):
     monkeypatch.setattr("function_app.webhook_sms.send_sms", fake_send)
     sms_mod.main({"id": "evt1", "data": {"from": "+2547", "message": "hi"}})
     assert len(sent) == 1
+
+
+def test_chat_endpoint(monkeypatch):
+    from function_app.agent.models import AgentOutcome
+    import function_app.chat as chat_mod
+
+    def fake_process(store, agent, zendesk, msg):
+        return AgentOutcome(reply="hello", action="auto_resolve")
+
+    monkeypatch.setattr("function_app.chat.process_inbound", fake_process)
+    resp = chat_mod.main(func.HttpRequest(method="POST", url="https://x/chat",
+                                          body=json.dumps({"conversation_id": "s1", "message": "hi"}).encode()))
+    assert resp.status_code == 200
+    assert json.loads(resp.get_body())["reply"] == "hello"
