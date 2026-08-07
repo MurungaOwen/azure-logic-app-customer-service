@@ -74,6 +74,7 @@ twilio>=9.0
 azure-communication-sms>=1.0
 requests>=2.31
 python-dotenv>=1.0
+azure-functions>=1.19
 pytest>=8.0
 ```
 
@@ -819,12 +820,26 @@ class FakeResp:
 
 class FakeOpenAI:
     def __init__(self, responses):
-        self.responses = responses
+        self._responses = responses
         self.calls = 0
+        self.chat = _FakeChat(self)
 
-    def chat_completions(self, **kw):
-        self.calls += 1
-        return self.responses.pop(0)
+    def next(self):
+        return self._responses.pop(0)
+
+
+class _FakeChat:
+    def __init__(self, owner):
+        self.completions = _FakeCompletions(owner)
+
+
+class _FakeCompletions:
+    def __init__(self, owner):
+        self._owner = owner
+
+    def create(self, **kw):
+        self._owner.calls += 1
+        return self._owner.next()
 
 
 def make_agent(fake, zendesk=None):
@@ -949,6 +964,15 @@ class Agent:
                 api_version="2024-06-01",
             )
 
+    def _call(self, messages: list[dict]) -> object:
+        return self._llm.chat.completions.create(
+            model=self.deployment,
+            messages=messages,
+            tools=ZENDESK_TOOLS,
+            tool_choice="auto",
+            temperature=0.1,
+        )
+
     def _build_messages(self, conv: Conversation, text: str) -> list[dict]:
         messages = [{"role": "system", "content": self.system_prompt}]
         trimmed = conv.history[-20:]
@@ -968,13 +992,7 @@ class Agent:
         tool_results = []
 
         for _ in range(MAX_TOOL_ITERATIONS):
-            resp = self._llm.chat_completions(
-                model=self.deployment,
-                messages=messages,
-                tools=ZENDESK_TOOLS,
-                tool_choice="auto",
-                temperature=0.1,
-            )
+            resp = self._call(messages)
             message = resp.choices[0].message
             if not message.tool_calls:
                 break

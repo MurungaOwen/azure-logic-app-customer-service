@@ -1,0 +1,9 @@
+{
+  "complaint_id": "CMP-2026-9905",
+  "channel": "whatsapp",
+  "channel_identifier": "whatsapp:+254712345678",
+  "customer_name": "Sarah Jenkins",
+  "email": "sarah.jenkins@acme.corp",
+  "customer_tier": "Enterprise VIP",
+  "complaint_text": "Our payment checkout via WhatsApp API is failing with error code 500 across production for the last 15 minutes."
+}
