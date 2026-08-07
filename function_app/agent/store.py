@@ -45,7 +45,7 @@ class ConversationStore:
         )
 
     def save(self, conv: Conversation) -> None:
-        now = datetime.datetime.utcnow().isoformat()
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
         conv.updated_at = now
         if not conv.created_at:
             conv.created_at = now
