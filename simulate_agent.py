@@ -1,14 +1,19 @@
 """Local interactive simulator for the support agent.
 
 Usage:  python simulate_agent.py
+Loads a .env file from the repo root if present (see .env.example).
 Uses AZURE_OPENAI_* env vars when available, otherwise prints a canned reply.
 """
 import json
 import os
 
+from dotenv import load_dotenv
+
 from function_app.agent.agent import Agent
 from function_app.agent.models import Conversation, InboundMessage
 from function_app.agent.tools.zendesk import load_group_map
+
+load_dotenv()
 
 
 class MemoryStore:
